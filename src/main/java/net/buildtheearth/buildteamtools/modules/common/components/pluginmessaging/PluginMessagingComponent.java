@@ -29,7 +29,7 @@ public class PluginMessagingComponent extends ModuleComponent implements PluginM
 
     @Override
     public void onPluginMessageReceived(@NonNull String channel, @NonNull Player player, byte @NonNull [] message) {
-        if (channel.equals("BuildTeam")) {
+        if (channel.equals("btt:buildteam") || channel.equals("BuildTeam")) {
 
             // If the player is not on the list of people communicating with the network, add his uuid to that list
             List<UUID> communicators = NetworkModule.getInstance().getCommunicators();
@@ -39,7 +39,13 @@ public class PluginMessagingComponent extends ModuleComponent implements PluginM
 
             // Read the incoming data
             ByteArrayDataInput in = ByteStreams.newDataInput(message);
-            String subChannel = in.readUTF();
+            String subChannel;
+            try {
+                subChannel = in.readUTF();
+            } catch (IllegalStateException | IllegalArgumentException e) {
+                ChatHelper.logDebug("Ignoring malformed plugin message from %s", player.getName());
+                return;
+            }
 
             ChatHelper.logDebug("Plugin Message received: %s from Player: %s", subChannel, player.getName());
 
@@ -62,8 +68,13 @@ public class PluginMessagingComponent extends ModuleComponent implements PluginM
             }
 
             // Add a new universal warp target to the queue
-            if (subChannel.equals("UniversalWarps")) {
-                NavigationModule.getInstance().getWarpsComponent().addWarpToQueue(in, player);
+            if (subChannel.equals("UniversalWarps") && NavigationModule.getInstance() != null
+                    && NavigationModule.getInstance().getWarpsComponent() != null) {
+                try {
+                    NavigationModule.getInstance().getWarpsComponent().addWarpToQueue(in, player);
+                } catch (IllegalStateException | IllegalArgumentException e) {
+                    ChatHelper.logDebug("Ignoring invalid warp message from %s", player.getName());
+                }
             }
         }
     }

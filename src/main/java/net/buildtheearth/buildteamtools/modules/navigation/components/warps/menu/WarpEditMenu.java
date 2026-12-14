@@ -11,6 +11,7 @@ import net.buildtheearth.buildteamtools.modules.navigation.components.warps.mode
 import net.buildtheearth.buildteamtools.modules.network.NetworkModule;
 import net.buildtheearth.buildteamtools.modules.network.model.BuildTeam;
 import net.buildtheearth.buildteamtools.modules.network.model.Permissions;
+import net.buildtheearth.buildteamtools.modules.network.api.NominatimAPI;
 import net.buildtheearth.buildteamtools.utils.ItemComponents;
 import net.buildtheearth.buildteamtools.utils.MenuItems;
 import net.buildtheearth.buildteamtools.utils.heads.HeadFactory;
@@ -32,19 +33,21 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.TimeUnit;
 
 public class WarpEditMenu extends AbstractMenu {
 
     public static final int WARP_SLOT = 4;
     public static final int LOCATION_SLOT = 19;
-    public static int NAME_SLOT = 20;
-    public static int GROUP_SLOT = 21;
-    public static int ADDRESS_TYPE_SLOT = 22;
-    public static int MATERIAL_SLOT = 23;
-    public static int HIGHLIGHT_SLOT = 24;
+    public static final int INFO_SLOT = 10;
     public static final int DELETE_SLOT = 25;
     public static final int CONFIRM_SLOT = 35;
 
+    private final int nameSlot;
+    private final int groupSlot;
+    private final int addressTypeSlot;
+    private final int materialSlot;
+    private final int highlightSlot;
     private final Warp warp;
     private final boolean alreadyExists;
 
@@ -61,13 +64,11 @@ public class WarpEditMenu extends AbstractMenu {
         this.warp = warp;
         this.alreadyExists = alreadyExists;
 
-        if (!this.alreadyExists) {
-            NAME_SLOT = 18;
-            GROUP_SLOT = 20;
-            HIGHLIGHT_SLOT = 22;
-            ADDRESS_TYPE_SLOT = 24;
-            MATERIAL_SLOT = 26;
-        }
+        nameSlot = alreadyExists ? 20 : 18;
+        groupSlot = alreadyExists ? 21 : 20;
+        highlightSlot = alreadyExists ? 24 : 22;
+        addressTypeSlot = alreadyExists ? 22 : 24;
+        materialSlot = alreadyExists ? 23 : 26;
     }
 
 
@@ -83,26 +84,28 @@ public class WarpEditMenu extends AbstractMenu {
         // Set the warp item
         getMenu().getSlot(WARP_SLOT).setItem(warp.getMaterialItem(player));
 
-        // Set the location item if the warp already exists. Otherwise, the location is set automatically on creation.
-        if (alreadyExists) {
-            List<Component> locationLore = new ArrayList<>(Messages.loreComponents(
-                    player,
-                    MessageKeys.Warp.Edit.LOCATION_LORE,
-                    Component.text(String.valueOf(warp.getWorldName())),
-                    Component.text(String.valueOf(warp.getCoordinate().latitude())),
-                    Component.text(String.valueOf(warp.getCoordinate().longitude())),
-                    Component.text(String.valueOf(warp.getY()))));
-            getMenu().getSlot(LOCATION_SLOT).setItem(ItemComponents.of(
-                    Objects.requireNonNull(XMaterial.COMPASS.get()),
-                    Messages.render(player, MessageKeys.Warp.Edit.CHANGE_LOCATION),
-                    locationLore));
+        List<Component> locationLore = new ArrayList<>(warp.hasMinecraftCoordinates()
+                ? Messages.loreComponents(player, MessageKeys.Warp.Edit.LOCAL_LOCATION_LORE,
+                        Component.text(warp.getWorldName()), Component.text(String.valueOf(warp.getX())),
+                        Component.text(String.valueOf(warp.getZ())), Component.text(String.valueOf(warp.getY())))
+                : Messages.loreComponents(player, MessageKeys.Warp.Edit.LOCATION_LORE,
+                        Component.text(warp.getWorldName()),
+                        Component.text(String.valueOf(warp.getCoordinate().latitude())),
+                        Component.text(String.valueOf(warp.getCoordinate().longitude())),
+                        Component.text(String.valueOf(warp.getY()))));
+        getMenu().getSlot(LOCATION_SLOT).setItem(ItemComponents.of(
+                Objects.requireNonNull(XMaterial.COMPASS.get()),
+                Messages.render(player, MessageKeys.Warp.Edit.CHANGE_LOCATION), locationLore));
 
-        }
+        getMenu().getSlot(INFO_SLOT).setItem(ItemComponents.of(
+                Objects.requireNonNull(XMaterial.BOOK.get()),
+                Messages.render(player, MessageKeys.Warp.Edit.CHANGE_INFO),
+                Messages.loreComponents(player, MessageKeys.Warp.Edit.INFO_LORE)));
 
         // Set the name item
         List<Component> nameLore = new ArrayList<>(Messages.loreComponents(
                 player, MessageKeys.Warp.Edit.NAME_LORE, Component.text(warp.getName())));
-        getMenu().getSlot(NAME_SLOT).setItem(ItemComponents.of(
+        getMenu().getSlot(nameSlot).setItem(ItemComponents.of(
                 Objects.requireNonNull(XMaterial.NAME_TAG.get()),
                 Messages.render(player, MessageKeys.Warp.Edit.CHANGE_NAME),
                 nameLore));
@@ -110,9 +113,10 @@ public class WarpEditMenu extends AbstractMenu {
         // Set the group item
         List<Component> groupLore = new ArrayList<>(Messages.loreComponents(
                 player, MessageKeys.Warp.Edit.GROUP_LORE, Component.text(warp.getWarpGroup().getName())));
-        getMenu().getSlot(GROUP_SLOT).setItem(HeadFactory.letter(
+        getMenu().getSlot(groupSlot).setItem(HeadFactory.letter(
                 LetterType.WOODEN,
-                warp.getWarpGroup().getName().charAt(0),
+                warp.getWarpGroup().getName() == null || warp.getWarpGroup().getName().isBlank()
+                        ? '?' : warp.getWarpGroup().getName().charAt(0),
                 Messages.render(player, MessageKeys.Warp.Edit.CHANGE_GROUP),
                 groupLore
         ));
@@ -123,7 +127,7 @@ public class WarpEditMenu extends AbstractMenu {
                 : warp.getAddressType().getName();
         List<Component> addressTypeLore = new ArrayList<>(Messages.loreComponents(
                 player, MessageKeys.Warp.Edit.ADDRESS_TYPE_LORE, Component.text(addressTypeName)));
-        getMenu().getSlot(ADDRESS_TYPE_SLOT).setItem(ItemComponents.of(
+        getMenu().getSlot(addressTypeSlot).setItem(ItemComponents.of(
                 Objects.requireNonNull(XMaterial.PAPER.get()),
                 Messages.render(player, MessageKeys.Warp.Edit.CHANGE_ADDRESS_TYPE),
                 addressTypeLore));
@@ -134,7 +138,7 @@ public class WarpEditMenu extends AbstractMenu {
                 : warp.getMaterial();
         List<Component> materialLore = new ArrayList<>(Messages.loreComponents(
                 player, MessageKeys.Warp.Edit.MATERIAL_LORE, Component.text(materialName)));
-        getMenu().getSlot(MATERIAL_SLOT).setItem(ItemComponents.named(
+        getMenu().getSlot(materialSlot).setItem(ItemComponents.named(
                 warp.getMaterialItem(player),
                 Messages.render(player, MessageKeys.Warp.Edit.CHANGE_MATERIAL),
                 materialLore));
@@ -142,7 +146,7 @@ public class WarpEditMenu extends AbstractMenu {
         // Set the highlight item
         List<Component> highlightLore = new ArrayList<>(Messages.loreComponents(
                 player, MessageKeys.Warp.Edit.HIGHLIGHT_LORE, Component.text(String.valueOf(warp.isHighlight()))));
-        getMenu().getSlot(HIGHLIGHT_SLOT).setItem(ItemComponents.of(
+        getMenu().getSlot(highlightSlot).setItem(ItemComponents.of(
                 Objects.requireNonNull(XMaterial.NETHER_STAR.get()),
                 Messages.render(player, warp.isHighlight()
                         ? MessageKeys.Warp.Edit.MAKE_NORMAL
@@ -161,6 +165,10 @@ public class WarpEditMenu extends AbstractMenu {
     protected void setItemClickEventsAsync() {
         // Set click event for the confirmation item
         getMenu().getSlot(CONFIRM_SLOT).setClickHandler((clickPlayer, clickInformation) -> {
+            if (warp.getName() == null || warp.getName().isBlank()) {
+                clickPlayer.sendMessage(Messages.component(MessageKeys.Warp.Edit.INVALID_NAME));
+                return;
+            }
             clickPlayer.closeInventory();
             clickPlayer.playSound(clickPlayer.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0F, 1.0F);
 
@@ -173,55 +181,63 @@ public class WarpEditMenu extends AbstractMenu {
             }
         });
 
-        // Set click event for the location item
-        getMenu().getSlot(LOCATION_SLOT).setClickHandler((clickPlayer, clickInformation) -> {
-            clickPlayer.playSound(clickPlayer.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0F, 1.0F);
+        getMenu().getSlot(INFO_SLOT).setClickHandler((clickPlayer, clickInformation) ->
+                new WarpInfoEditMenu(clickPlayer, warp, alreadyExists));
 
+        getMenu().getSlot(LOCATION_SLOT).setClickHandler((clickPlayer, clickInformation) -> {
             Location location = clickPlayer.getLocation();
+            boolean localLocation = warp.hasMinecraftCoordinates()
+                    || BuildTeamTools.getInstance().getEarthWorld() == null
+                    || !location.getWorld().equals(BuildTeamTools.getInstance().getEarthWorld());
+            if (localLocation) {
+                if (alreadyExists && !warp.isLocal()) {
+                    clickPlayer.sendMessage(Messages.component(MessageKeys.Warp.Edit.LOCATION_REQUIRES_LOCAL));
+                    return;
+                }
+                warp.setMinecraftCoordinates(location.getX(), location.getZ());
+                warp.setWorldName(location.getWorld().getName());
+                warp.setY(location.getY());
+                warp.setYaw(location.getYaw());
+                warp.setPitch(location.getPitch());
+                new WarpEditMenu(clickPlayer, warp, alreadyExists, true);
+                return;
+            }
 
             try {
                 GeographicalCoordinate coordinate = Projection.toGeo(location.getX(), location.getZ());
-
                 WarpsComponent.getOwnedRegionFromLocation(coordinate, clickPlayer)
-                        .thenAccept(result -> Bukkit.getScheduler().runTask(BuildTeamTools.getInstance(), () -> {
-                            warp.setCountryCode(result.countryCodeCCA2());
+                        .thenCompose(result -> NominatimAPI.getAddressFromCoordinatesAsync(coordinate, false)
+                                .completeOnTimeout("", 5, TimeUnit.SECONDS)
+                                .exceptionally(e -> "")
+                                .thenApply(address -> new WarpLocationUpdate(result.countryCodeCCA2(), address)))
+                        .thenAccept(update -> Bukkit.getScheduler().runTask(BuildTeamTools.getInstance(), () -> {
+                            if (!clickPlayer.isOnline()) return;
+                            warp.setCountryCode(update.countryCode());
                             warp.setWorldName(location.getWorld().getName());
                             warp.setY(location.getY());
                             warp.setCoordinate(coordinate);
                             warp.setYaw(location.getYaw());
                             warp.setPitch(location.getPitch());
-
-                            clickPlayer.playSound(clickPlayer.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0F, 1.0F);
-
+                            warp.setAddress(update.address().isBlank() ? null : update.address());
+                            warp.setAddressType(update.address().isBlank() ? Warp.AddressType.CITY : Warp.AddressType.CUSTOM);
                             new WarpEditMenu(clickPlayer, warp, alreadyExists, true);
                         }))
                         .exceptionally(e -> {
                             Throwable cause = e.getCause() != null ? e.getCause() : e;
-
                             Bukkit.getScheduler().runTask(BuildTeamTools.getInstance(), () ->
                                     clickPlayer.sendMessage(Messages.component(
                                             MessageKeys.Warp.Edit.LOCATION_CHANGE_FAILED,
-                                            Component.text(String.valueOf(cause.getMessage()))
-                                    )));
-
-                            BuildTeamTools.getInstance().getComponentLogger().error(
-                                    "An error occurred while changing the location of the warp!",
-                                    e
-                            );
-
+                                            Component.text(String.valueOf(cause.getMessage())))));
                             return null;
                         });
-
             } catch (OutOfProjectionBoundsException e) {
-                clickPlayer.sendMessage(Messages.component(
-                        MessageKeys.Warp.Edit.LOCATION_SET_HERE_FAILED,
+                clickPlayer.sendMessage(Messages.component(MessageKeys.Warp.Edit.LOCATION_SET_HERE_FAILED,
                         Component.text(String.valueOf(e.getMessage()))));
             }
         });
 
-
         // Set click event for the name item
-        getMenu().getSlot(NAME_SLOT).setClickHandler((clickPlayer, clickInformation) -> {
+        getMenu().getSlot(nameSlot).setClickHandler((clickPlayer, clickInformation) -> {
             clickPlayer.playSound(clickPlayer.getLocation(), Sound.UI_BUTTON_CLICK, 1.0F, 1.0F);
 
             new AnvilGUI.Builder()
@@ -253,7 +269,7 @@ public class WarpEditMenu extends AbstractMenu {
         });
 
         // Set click event for the material item
-        getMenu().getSlot(MATERIAL_SLOT).setClickHandler((clickPlayer, clickInformation) -> {
+        getMenu().getSlot(materialSlot).setClickHandler((clickPlayer, clickInformation) -> {
             clickPlayer.closeInventory();
             clickPlayer.playSound(clickPlayer.getLocation(), Sound.UI_BUTTON_CLICK, 1.0F, 1.0F);
 
@@ -261,7 +277,7 @@ public class WarpEditMenu extends AbstractMenu {
         });
 
         // Set click event for the address type item
-        getMenu().getSlot(ADDRESS_TYPE_SLOT).setClickHandler((clickPlayer, clickInformation) -> {
+        getMenu().getSlot(addressTypeSlot).setClickHandler((clickPlayer, clickInformation) -> {
             clickPlayer.closeInventory();
             clickPlayer.playSound(clickPlayer.getLocation(), Sound.UI_BUTTON_CLICK, 1.0F, 1.0F);
 
@@ -269,7 +285,7 @@ public class WarpEditMenu extends AbstractMenu {
         });
 
         // Set click event for the group item
-        getMenu().getSlot(GROUP_SLOT).setClickHandler((clickPlayer, clickInformation) -> {
+        getMenu().getSlot(groupSlot).setClickHandler((clickPlayer, clickInformation) -> {
             clickPlayer.closeInventory();
             clickPlayer.playSound(clickPlayer.getLocation(), Sound.UI_BUTTON_CLICK, 1.0F, 1.0F);
 
@@ -277,7 +293,7 @@ public class WarpEditMenu extends AbstractMenu {
         });
 
         // Set click event for the highlight item
-        getMenu().getSlot(HIGHLIGHT_SLOT).setClickHandler((clickPlayer, clickInformation) -> {
+        getMenu().getSlot(highlightSlot).setClickHandler((clickPlayer, clickInformation) -> {
             clickPlayer.playSound(clickPlayer.getLocation(), Sound.UI_BUTTON_CLICK, 1.0F, 1.0F);
 
             warp.setHighlight(!warp.isHighlight());
@@ -300,6 +316,8 @@ public class WarpEditMenu extends AbstractMenu {
                 }
             });
     }
+
+    private record WarpLocationUpdate(String countryCode, String address) { }
 
     @Override
     protected Mask getMask() {

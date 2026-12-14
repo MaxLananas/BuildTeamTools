@@ -5,6 +5,9 @@ import net.buildtheearth.buildteamtools.i18n.Messages;
 import net.buildtheearth.buildteamtools.modules.navigation.NavigationModule;
 import net.buildtheearth.buildteamtools.modules.navigation.components.warps.WarpMigrator;
 import net.buildtheearth.buildteamtools.modules.navigation.components.warps.WarpsComponent;
+import net.buildtheearth.buildteamtools.modules.navigation.components.warps.menu.WarpGroupMenu;
+import net.buildtheearth.buildteamtools.modules.navigation.components.warps.menu.WarpSearchMenu;
+import net.buildtheearth.buildteamtools.modules.navigation.components.warps.model.WarpGroup;
 import net.buildtheearth.buildteamtools.modules.navigation.components.warps.model.MigrationResult;
 import net.buildtheearth.buildteamtools.modules.navigation.components.warps.model.Warp;
 import net.buildtheearth.buildteamtools.modules.navigation.components.warps.model.WarpMigrationSource;
@@ -23,6 +26,7 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Nullable;
 import org.jspecify.annotations.NonNull;
 import org.incendo.cloud.parser.standard.EnumParser;
+import org.incendo.cloud.parser.standard.StringParser;
 import org.incendo.cloud.minecraft.extras.RichDescription;
 
 import java.util.ArrayList;
@@ -42,6 +46,51 @@ public class WarpCommand {
                     } else if (checkWarpModule(sender)) {
                         handleCreateCommand(player);
                     }
+                });
+        commandManager.registerSubcommand(owner, "warp", "local", "Create a warp in this Minecraft world.",
+                builder -> builder.permission(Permissions.WARP_CREATE),
+                context -> {
+                    CommandSender sender = context.sender().getSender();
+                    if (sender instanceof Player player && checkWarpModule(sender)) {
+                        player.sendActionBar(Messages.component(MessageKeys.Warp.CREATING));
+                        WarpsComponent.createLocalWarp(player);
+                    } else if (!(sender instanceof Player)) sender.sendMessage(Messages.playerOnly());
+                });
+        commandManager.registerSubcommand(owner, "warp", "groups", "Browse warp groups.",
+                builder -> builder.permission(Permissions.WARP_USE),
+                context -> {
+                    CommandSender sender = context.sender().getSender();
+                    if (sender instanceof Player player && checkWarpModule(sender)) {
+                        new WarpGroupMenu(player, NetworkModule.getInstance().getBuildTeam(), false, true);
+                    } else if (!(sender instanceof Player)) sender.sendMessage(Messages.playerOnly());
+                });
+        commandManager.registerSubcommand(owner, "warp", "search", "Search and filter warps.",
+                builder -> builder.permission(Permissions.WARP_USE)
+                        .optional("query", StringParser.greedyStringParser(),
+                                RichDescription.of(Component.text("Words or filters to search for"))),
+                context -> {
+                    CommandSender sender = context.sender().getSender();
+                    if (sender instanceof Player player && checkWarpModule(sender)) {
+                        new WarpSearchMenu(player, context.<String>optional("query").orElse(""), null);
+                    } else if (!(sender instanceof Player)) sender.sendMessage(Messages.playerOnly());
+                });
+        commandManager.registerSubcommand(owner, "warp", "tour", "Start or stop a warp tour.",
+                builder -> builder.permission(Permissions.WARP_USE)
+                        .optional("group", StringParser.greedyStringParser(),
+                                RichDescription.of(Component.text("Warp group name or stop"))),
+                context -> {
+                    CommandSender sender = context.sender().getSender();
+                    if (sender instanceof Player player && checkWarpModule(sender)) {
+                        handleTour(player, context.<String>optional("group").orElse(""));
+                    } else if (!(sender instanceof Player)) sender.sendMessage(Messages.playerOnly());
+                });
+        commandManager.registerSubcommand(owner, "warp", "next", "Continue your warp tour.",
+                builder -> builder.permission(Permissions.WARP_USE),
+                context -> {
+                    CommandSender sender = context.sender().getSender();
+                    if (sender instanceof Player player && checkWarpModule(sender)) {
+                        NavigationModule.getInstance().getWarpsComponent().getWarpTour().next(player);
+                    } else if (!(sender instanceof Player)) sender.sendMessage(Messages.playerOnly());
                 });
         commandManager.registerSubcommand(owner, "warp", "migrate", "Migrate warps from another warp provider.",
                 builder -> builder.permission(Permissions.WARP_MIGRATE)
@@ -115,6 +164,25 @@ public class WarpCommand {
         player.sendMessage(Messages.component(MessageKeys.Warp.MIGRATING));
         migrator.migrate(player).whenComplete((result, throwable) ->
                 handleMigrationResult(player, result, throwable));
+    }
+
+    private void handleTour(Player player, String groupName) {
+        var tour = NavigationModule.getInstance().getWarpsComponent().getWarpTour();
+        if (groupName.equalsIgnoreCase("stop")) {
+            tour.stop(player);
+            player.sendMessage(Messages.component(MessageKeys.Warp.Tour.STOPPED));
+            return;
+        }
+        BuildTeam team = NetworkModule.getInstance().getBuildTeam();
+        WarpGroup group = groupName.isBlank() || team == null ? null : team.getWarpGroups().stream()
+                .filter(candidate -> candidate.getName().equalsIgnoreCase(groupName)
+                        || candidate.getId().toString().equalsIgnoreCase(groupName))
+                .findFirst().orElse(null);
+        if (!groupName.isBlank() && group == null) {
+            player.sendMessage(Messages.component(MessageKeys.Warp.Tour.UNKNOWN_GROUP, Component.text(groupName)));
+            return;
+        }
+        if (team != null) tour.start(player, team, group);
     }
 
     private void handleRandomWarpCommand(@NonNull Player player) {
@@ -204,9 +272,13 @@ public class WarpCommand {
         String[] arguments = input.trim().split("\\s+");
         if (input.isBlank() || arguments.length == 1) {
             List<String> options = new ArrayList<>();
-            if (sender.hasPermission(Permissions.WARP_CREATE)) options.add("create");
+            if (sender.hasPermission(Permissions.WARP_CREATE)) {
+                options.add("create");
+                options.add("local");
+            }
             if (sender.hasPermission(Permissions.WARP_MIGRATE)) options.add("migrate");
             if (sender.hasPermission(Permissions.WARP_RANDOM)) options.add("random");
+            options.addAll(List.of("search", "groups", "tour", "next"));
             BuildTeam buildTeam = NetworkModule.getInstance().getBuildTeam();
             if (buildTeam != null && buildTeam.getWarpGroups() != null)
                 buildTeam.getWarpGroups().stream().flatMap(group -> group.getWarps().stream())

@@ -6,6 +6,8 @@ import com.cryptomorin.xseries.XMaterial;
 import net.buildtheearth.buildteamtools.i18n.MessageKeys;
 import net.buildtheearth.buildteamtools.i18n.Messages;
 import net.buildtheearth.buildteamtools.modules.network.model.Continent;
+import net.buildtheearth.buildteamtools.modules.network.model.Permissions;
+import net.buildtheearth.buildteamtools.modules.navigation.components.warps.menu.WarpSearchMenu;
 import net.buildtheearth.buildteamtools.utils.ItemComponents;
 import net.buildtheearth.buildteamtools.utils.MenuItems;
 import net.buildtheearth.buildteamtools.utils.menus.AbstractMenu;
@@ -53,6 +55,11 @@ public class ExploreMenu extends AbstractMenu {
 
     @Override
     protected void setItemClickEventsAsync() {
+        if (getMenuPlayer().hasPermission(Permissions.WARP_USE)) {
+            getMenu().getSlot(31).setClickHandler((player, click) -> {
+                if (player.hasPermission(Permissions.WARP_USE)) new WarpSearchMenu(player, "", this);
+            });
+        }
         // Set click events for the continent items
         for (Continent continent : Continent.values()) {
             getMenu().getSlot(continent.getSlot()).setClickHandler((clickPlayer, clickInformation) -> {
@@ -68,6 +75,12 @@ public class ExploreMenu extends AbstractMenu {
 
     @Override
     protected void setMenuItemsAsync() {
+        if (getMenuPlayer().hasPermission(Permissions.WARP_USE)) {
+            getMenu().getSlot(31).setItem(ItemComponents.of(
+                    Objects.requireNonNull(XMaterial.COMPASS.get()),
+                    Messages.render(getMenuPlayer(), MessageKeys.Warp.Search.TAB),
+                    Messages.loreComponents(getMenuPlayer(), MessageKeys.Warp.Search.TAB_LORE)));
+        }
     }
 
 

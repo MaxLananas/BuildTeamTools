@@ -22,6 +22,7 @@ import org.ipvp.canvas.mask.Mask;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -71,6 +72,7 @@ public class WarpMenu extends AbstractPaginatedMenu {
     @Override
     protected void setItemClickEventsAsync() {
         getMenu().getSlot(RANDOM_ITEM_SLOT).setClickHandler((player, info) -> {
+            if (!player.hasPermission(Permissions.WARP_RANDOM)) return;
             player.closeInventory();
 
             List<Warp> warps = warpGroup.getWarps();
@@ -104,7 +106,8 @@ public class WarpMenu extends AbstractPaginatedMenu {
     @Override
     protected List<?> getSource() {
         List<Warp> warps = warpGroup.getWarps().stream()
-                .sorted((a, b) -> a.getName().compareToIgnoreCase(b.getName()))
+                .sorted(Comparator.comparingInt(Warp::getSortIndex)
+                        .thenComparing(Warp::getName, String.CASE_INSENSITIVE_ORDER))
                 .collect(Collectors.toList());
 
         BuildTeam currentTeam = NetworkModule.getInstance().getBuildTeam();
@@ -155,12 +158,17 @@ public class WarpMenu extends AbstractPaginatedMenu {
                     return;
                 }
 
-                if (clickInformation.getClickType().isRightClick()
-                        && clickPlayer.hasPermission(Permissions.WARP_EDIT)
-                        && warp.getWarpGroup().getBuildTeam().equals(NetworkModule.getInstance().getBuildTeam()))
-                    new WarpEditMenu(clickPlayer, warp, true, true);
-                else
+                if (clickInformation.getClickType().isRightClick()) {
+                    if (clickInformation.getClickType().isShiftClick()
+                            && clickPlayer.hasPermission(Permissions.WARP_EDIT)
+                            && warp.getWarpGroup().getBuildTeam() == NetworkModule.getInstance().getBuildTeam()) {
+                        new WarpEditMenu(clickPlayer, warp, true, true);
+                    } else {
+                        new WarpDetailsMenu(clickPlayer, warp, null);
+                    }
+                } else {
                     NavigationModule.getInstance().getWarpsComponent().warpPlayer(clickPlayer, warp);
+                }
             });
             slot++;
         }

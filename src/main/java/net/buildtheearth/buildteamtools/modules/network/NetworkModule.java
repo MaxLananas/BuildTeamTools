@@ -8,6 +8,7 @@ import lombok.Setter;
 import net.buildtheearth.buildteamtools.BuildTeamTools;
 import net.buildtheearth.buildteamtools.modules.Module;
 import net.buildtheearth.buildteamtools.modules.navigation.NavigationModule;
+import net.buildtheearth.buildteamtools.modules.navigation.components.warps.LocalWarpStore;
 import net.buildtheearth.buildteamtools.modules.network.api.NetworkAPI;
 import net.buildtheearth.buildteamtools.modules.network.listeners.NetworkJoinListener;
 import net.buildtheearth.buildteamtools.modules.network.listeners.NetworkQuitListener;
@@ -22,6 +23,7 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -56,6 +58,7 @@ public class NetworkModule extends Module {
      */
     private final List<Region> regions = new ArrayList<>();
 
+    private final LocalWarpStore localWarpStore;
 
     @Getter
     private static NetworkModule instance = null;
@@ -64,6 +67,8 @@ public class NetworkModule extends Module {
     public NetworkModule(MainConfig config) {
         super("Network", WikiLinks.ENTRY);
         this.config = config;
+        this.localWarpStore = new LocalWarpStore(BuildTeamTools.getInstance().getDataPath()
+                .resolve("modules/navigation/warps-local.json"));
         instance = this;
     }
 
@@ -108,8 +113,14 @@ public class NetworkModule extends Module {
         try {
 
             NetworkAPI.getBuildTeamInformation().thenRun(() -> NetworkAPI.setupCurrentServerData()
-                    .thenRun(() ->
-                            future.complete(null))
+                    .thenRun(() -> {
+                        try {
+                            localWarpStore.merge(buildTeam);
+                        } catch (IOException e) {
+                            BuildTeamTools.getInstance().getComponentLogger().error("Failed to load local warp data", e);
+                        }
+                        future.complete(true);
+                    })
                     .exceptionally(e -> {
                         future.completeExceptionally(e);
                         return null;

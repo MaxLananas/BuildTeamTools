@@ -135,14 +135,16 @@ public class WarpGroupMenu extends AbstractPaginatedMenu {
 
         if (showPlusItem) {
             getMenu().getSlot(PLUS_SLOT).setClickHandler((clickPlayer, clickInformation) ->
-                    NavigationModule.getInstance().getWarpsComponent().createWarpGroup(clickPlayer));
+                    NavigationModule.getInstance().getWarpsComponent().createWarpGroup(
+                            clickPlayer, clickInformation.getClickType().isRightClick()));
         }
     }
 
     private void setClickHandlerForSlot(int slot, @NotNull WarpGroup warpGroup) {
         getMenu().getSlot(slot).setClickHandler((clickPlayer, clickInformation) -> {
             clickPlayer.closeInventory();
-            if (clickInformation.getClickType().isRightClick() && clickPlayer.hasPermission(Permissions.WARP_GROUP_EDIT))
+            if (clickInformation.getClickType().isRightClick() && clickPlayer.hasPermission(Permissions.WARP_GROUP_EDIT)
+                    && warpGroup.getBuildTeam() == NetworkModule.getInstance().getBuildTeam())
                 new WarpGroupEditMenu(clickPlayer, warpGroup, true, true);
             else
                 leftClickAction(clickPlayer, warpGroup);

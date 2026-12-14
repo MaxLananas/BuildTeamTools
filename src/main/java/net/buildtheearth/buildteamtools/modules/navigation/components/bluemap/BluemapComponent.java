@@ -146,14 +146,23 @@ public class BluemapComponent extends ModuleComponent {
      * @param warp      the warp to convert into a marker
      */
     private void addWarpMarker(@NotNull MarkerSet markerSet, @NotNull Warp warp) {
-        // Convert geographic coordinates to Minecraft world coordinates
         try {
-            MinecraftCoordinate coordinate = Projection.toMinecraft(warp.getCoordinate());
+            double x;
+            double z;
+            if (warp.hasMinecraftCoordinates()) {
+                x = warp.getX();
+                z = warp.getZ();
+            } else if (warp.getCoordinate() != null) {
+                MinecraftCoordinate coordinate = Projection.toMinecraft(warp.getCoordinate());
+                x = coordinate.x();
+                z = coordinate.z();
+            } else {
+                return;
+            }
 
-            // Create a POI marker for the warp
             POIMarker marker = POIMarker.builder()
                     .label(warp.getName())
-                    .position(new Vector3d(coordinate.x(), warp.getY(), coordinate.z()))
+                    .position(new Vector3d(x, warp.getY(), z))
                     .build();
 
             // Add marker to the marker set

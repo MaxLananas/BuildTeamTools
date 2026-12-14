@@ -217,6 +217,8 @@ public final class MessageKeys {
         public static final String CREATING = "btt.warp.creating";
         public static final String MIGRATING = "btt.warp.migrating";
         public static final String NO_WARP_FOUND = "btt.warp.no-warp-found";
+        /** Args: {@code 0}=world name */
+        public static final String WORLD_MISSING = "btt.warp.world-missing";
         /** Args: {@code 0}=error detail */
         public static final String MIGRATE_ERROR = "btt.warp.migrate-error";
         /** Args: {@code 0}=error detail */
@@ -270,6 +272,80 @@ public final class MessageKeys {
             public static final String ITEM_NAME = "btt.warp.menu.item.name";
             public static final String ADDRESS_LABEL = "btt.warp.menu.address-label";
             public static final String DESCRIPTION_LABEL = "btt.warp.menu.description-label";
+            public static final String INFO_LABEL = "btt.warp.menu.info-label";
+            public static final String HIGHLIGHT = "btt.warp.menu.highlight";
+            public static final String EDUCATIONAL = "btt.warp.menu.educational";
+            /** Args: {@code 0}=labels */
+            public static final String LABELS = "btt.warp.menu.labels";
+        }
+
+        public static final class Search {
+            private Search() { }
+
+            public static final String TAB = "btt.warp.search.tab";
+            public static final String TAB_LORE = "btt.warp.search.tab-lore";
+            public static final String TITLE = "btt.warp.search.title";
+            public static final String QUERY = "btt.warp.search.query";
+            /** Args: {@code 0}=current query */
+            public static final String QUERY_LORE = "btt.warp.search.query-lore";
+            public static final String GROUPS = "btt.warp.search.groups";
+            public static final String HIGHLIGHTS_ONLY = "btt.warp.search.highlights-only";
+            public static final String HIGHLIGHTS_ALL = "btt.warp.search.highlights-all";
+            public static final String GEO_ALL = "btt.warp.search.geo-all";
+            public static final String GEO_GEOCODED = "btt.warp.search.geo-geocoded";
+            public static final String GEO_MINECRAFT = "btt.warp.search.geo-minecraft";
+            public static final String OWN_TEAM = "btt.warp.search.own-team";
+            public static final String ALL_TEAMS = "btt.warp.search.all-teams";
+            public static final String NO_RESULTS = "btt.warp.search.no-results";
+            /** Args: {@code 0}=group, {@code 1}=team */
+            public static final String RESULT_GROUP = "btt.warp.search.result-group";
+        }
+
+        public static final class Details {
+            private Details() { }
+
+            public static final String TITLE = "btt.warp.details.title";
+            public static final String VISIT = "btt.warp.details.visit";
+            public static final String READ = "btt.warp.details.read";
+            /** Args: {@code 0}=group, {@code 1}=team */
+            public static final String GROUP = "btt.warp.details.group";
+            public static final String NEXT = "btt.warp.details.next";
+            public static final String STOP = "btt.warp.details.stop";
+            public static final String NO_INFO = "btt.warp.details.no-info";
+        }
+
+        public static final class Tour {
+            private Tour() { }
+
+            public static final String NOT_STARTED = "btt.warp.tour.not-started";
+            public static final String COMPLETE = "btt.warp.tour.complete";
+            public static final String NEXT_HINT = "btt.warp.tour.next-hint";
+            public static final String STOPPED = "btt.warp.tour.stopped";
+            public static final String RESUMED = "btt.warp.tour.resumed";
+            /** Args: {@code 0}=group name */
+            public static final String UNKNOWN_GROUP = "btt.warp.tour.unknown-group";
+        }
+
+        public static final class InfoEdit {
+            private InfoEdit() { }
+
+            public static final String TITLE = "btt.warp.info-edit.title";
+            public static final String DESCRIPTION = "btt.warp.info-edit.description";
+            public static final String DESCRIPTION_LORE = "btt.warp.info-edit.description-lore";
+            public static final String LABELS = "btt.warp.info-edit.labels";
+            /** Args: {@code 0}=current labels */
+            public static final String LABELS_LORE = "btt.warp.info-edit.labels-lore";
+            public static final String INVALID_LABELS = "btt.warp.info-edit.invalid-labels";
+            public static final String ORDER = "btt.warp.info-edit.order";
+            /** Args: {@code 0}=current sort index */
+            public static final String ORDER_LORE = "btt.warp.info-edit.order-lore";
+            public static final String INVALID_ORDER = "btt.warp.info-edit.invalid-order";
+            public static final String TRANSLATION = "btt.warp.info-edit.translation";
+            /** Args: {@code 0}=language codes */
+            public static final String TRANSLATION_LORE = "btt.warp.info-edit.translation-lore";
+            public static final String INVALID_TRANSLATION = "btt.warp.info-edit.invalid-translation";
+            public static final String EDUCATIONAL_ON = "btt.warp.info-edit.educational-on";
+            public static final String EDUCATIONAL_OFF = "btt.warp.info-edit.educational-off";
         }
 
         public static final class Edit {
@@ -282,7 +358,13 @@ public final class MessageKeys {
             public static final String CHANGE_LOCATION = "btt.warp.edit.change-location";
             /** Args: {@code 0}=world, {@code 1}=lat, {@code 2}=lon, {@code 3}=elevation */
             public static final String LOCATION_LORE = "btt.warp.edit.location.lore";
+            /** Args: {@code 0}=world, {@code 1}=x, {@code 2}=z, {@code 3}=y */
+            public static final String LOCAL_LOCATION_LORE = "btt.warp.edit.local-location.lore";
+            public static final String LOCATION_REQUIRES_LOCAL = "btt.warp.edit.location-requires-local";
+            public static final String CHANGE_INFO = "btt.warp.edit.change-info";
+            public static final String INFO_LORE = "btt.warp.edit.info-lore";
             public static final String CHANGE_NAME = "btt.warp.edit.change-name";
+            public static final String INVALID_NAME = "btt.warp.edit.invalid-name";
             /** Args: {@code 0}=current name */
             public static final String NAME_LORE = "btt.warp.edit.name.lore";
             public static final String CHANGE_GROUP = "btt.warp.edit.change-group";

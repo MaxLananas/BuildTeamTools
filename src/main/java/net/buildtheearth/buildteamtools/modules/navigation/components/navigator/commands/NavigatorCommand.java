@@ -9,6 +9,7 @@ import net.buildtheearth.buildteamtools.modules.common.commands.BttCommandManage
 import net.buildtheearth.buildteamtools.modules.common.metrics.FeatureUsage;
 import net.buildtheearth.buildteamtools.modules.common.metrics.UsageDetail;
 import net.buildtheearth.buildteamtools.modules.navigation.NavigationModule;
+import net.buildtheearth.buildteamtools.modules.navigation.components.warps.menu.WarpSearchMenu;
 import net.buildtheearth.buildteamtools.modules.navigation.menu.CitySelectorMenu;
 import net.buildtheearth.buildteamtools.modules.navigation.menu.CountrySelectorMenu;
 import net.buildtheearth.buildteamtools.modules.navigation.menu.ExploreMenu;
@@ -105,6 +106,15 @@ public class NavigatorCommand {
                     context -> openPlayer(context.sender().getSender(), UsageDetail.NAVIGATOR_TUTORIALS,
                             MainMenu::openTutorials));
         }
+        registerSubcommand(owner, "search", "Open the warp search tab.",
+                context -> {
+                    CommandSender sender = context.sender().getSender();
+                    if (!(sender instanceof Player player)) {
+                        sender.sendMessage(Messages.playerOnly());
+                    } else if (Permissions.checkPermission(player, Permissions.WARP_USE)) {
+                        openPlayer(sender, UsageDetail.NAVIGATOR_SEARCH, p -> new WarpSearchMenu(p, "", null));
+                    }
+                });
         registerSubcommand(owner, "toggle", "Toggle the navigator hotbar item.",
                 context -> openPlayer(context.sender().getSender(), UsageDetail.NAVIGATOR_TOGGLE,
                         NavigationModule.getInstance().getNavigatorComponent()::toggle));

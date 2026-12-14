@@ -70,7 +70,7 @@ public class WarpGroupEditMenu extends AbstractMenu {
         getMenu().getSlot(WARP_GROUP).setItem(
                 HeadFactory.letter(
                         LetterType.WOODEN,
-                        warpGroup.getName().charAt(0),
+                        warpGroup.getName() == null || warpGroup.getName().isBlank() ? '?' : warpGroup.getName().charAt(0),
                         Messages.render(player, MessageKeys.Warp.Menu.ITEM_NAME, Component.text(warpGroup.getName())),
                         warpGroup.getDescriptionLore(player)
                 )
@@ -124,6 +124,10 @@ public class WarpGroupEditMenu extends AbstractMenu {
     protected void setItemClickEventsAsync() {
         // Set click event for the confirmation item
         getMenu().getSlot(CONFIRM_SLOT).setClickHandler((clickPlayer, clickInformation) -> {
+            if (warpGroup.getName() == null || warpGroup.getName().isBlank()) {
+                clickPlayer.sendMessage(Messages.component(MessageKeys.Warp.Edit.INVALID_NAME));
+                return;
+            }
             clickPlayer.closeInventory();
             clickPlayer.playSound(clickPlayer.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0F, 1.0F);
 
@@ -173,7 +177,7 @@ public class WarpGroupEditMenu extends AbstractMenu {
             clickPlayer.playSound(clickPlayer.getLocation(), Sound.UI_BUTTON_CLICK, 1.0F, 1.0F);
 
             List<String[]> description = new ArrayList<>();
-            description.add(warpGroup.getDescription().split("<br>"));
+            description.add((warpGroup.getDescription() == null ? "" : warpGroup.getDescription()).split("<br>"));
 
             BookMenu bookMenu = new BookMenu(
                     clickPlayer,
@@ -230,7 +234,7 @@ public class WarpGroupEditMenu extends AbstractMenu {
                         }
 
                         var warpGroups = warpGroup.getBuildTeam().getWarpGroups().stream()
-                                .filter(g -> g.getSlot() == selectedSlot)
+                                .filter(g -> g != warpGroup && g.getSlot() == selectedSlot)
                                 .map(WarpGroup::getName)
                                 .findFirst();
 

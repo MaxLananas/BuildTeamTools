@@ -44,6 +44,10 @@ public class WarpGroup {
     @Getter
     private final List<Warp> warps;
 
+    @Getter
+    @Setter
+    private boolean local;
+
     // Slot which is used internally by the navigation module when auto slot is enabled
     @Getter
     @Setter

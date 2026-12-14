@@ -25,8 +25,9 @@ final class WarpMaterialItems {
             List<Component> lore,
             LetterType fallbackLetterType
     ) {
+        char initial = name == null || name.isBlank() ? '?' : name.charAt(0);
         if (material == null) {
-            return HeadFactory.letter(fallbackLetterType, name.charAt(0), itemName, lore);
+            return HeadFactory.letter(fallbackLetterType, initial, itemName, lore);
         }
         if (Warp.isMinecraftTextureUrl(material)) {
             return ItemComponents.named(
@@ -37,7 +38,7 @@ final class WarpMaterialItems {
 
         Material matchedMaterial = Material.matchMaterial(material.split(":")[0]);
         if (matchedMaterial == null) {
-            return HeadFactory.letter(LetterType.STONE, name.charAt(0), itemName, lore);
+            return HeadFactory.letter(LetterType.STONE, initial, itemName, lore);
         }
         if (!material.contains(":")) {
             return ItemComponents.of(matchedMaterial, itemName, lore);

@@ -46,6 +46,7 @@ public class WarpGroupSelectionMenu extends WarpGroupMenu {
     protected List<?> getSource() {
         var source = super.getSource().stream().map(l -> (WarpGroup) l).collect(Collectors.toList());
 
+        if (!warp.isLocal()) source.removeIf(WarpGroup::isLocal);
         var otherWarp = WarpsComponent.getOtherWarpGroup(source);
         if (otherWarp == null) source.add(NavUtils.createOtherWarpGroup(NetworkModule.getInstance().getBuildTeam()));
 

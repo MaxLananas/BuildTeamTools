@@ -153,10 +153,10 @@ public class NetworkAPI {
                             String warpWorldName = warpObject.optString("WorldName", null);
                             double warpLat = warpObject.optDouble("Latitude");
                             double warpLon = warpObject.optDouble("Longitude");
-                            int warpHeight = (int) asLong(warpObject.opt("Height"));
-                            float warpYaw = Float.parseFloat(String.valueOf(warpObject.opt("Yaw")));
-                            float warpPitch = Float.parseFloat(String.valueOf(warpObject.opt("Pitch")));
-                            boolean isHighlight = warpObject.has("isHighlight") && asLong(warpObject.opt("isHighlight")) == 1;
+                            double warpHeight = warpObject.optDouble("Height");
+                            float warpYaw = (float) warpObject.optDouble("Yaw");
+                            float warpPitch = (float) warpObject.optDouble("Pitch");
+                            boolean isHighlight = isWarpHighlighted(warpObject);
 
                             if (material != null && material.isEmpty())
                                 material = null;
@@ -444,6 +444,12 @@ public class NetworkAPI {
         }
 
         API.getAsync(url, callback);
+    }
+
+    static boolean isWarpHighlighted(JSONObject warpObject) {
+        Object value = warpObject.has("IsHighlight")
+                ? warpObject.opt("IsHighlight") : warpObject.opt("isHighlight");
+        return Boolean.TRUE.equals(value) || asLong(value) == 1;
     }
 
     private static long asLong(Object value) {

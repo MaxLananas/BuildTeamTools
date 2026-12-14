@@ -1,6 +1,5 @@
 package net.buildtheearth.buildteamtools.modules.navigation.components.warps.model;
 
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
 import net.buildtheearth.buildteamtools.i18n.MessageKeys;
@@ -16,10 +15,12 @@ import org.bukkit.inventory.ItemStack;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
-@AllArgsConstructor
+
 public class Warp {
 
     @Getter
@@ -76,6 +77,84 @@ public class Warp {
     @Setter
     private boolean isHighlight;
 
+    // The network API does not store these fields. Local warps and extra information
+    // for network warps live in modules/navigation/warps-local.json.
+    @Getter
+    @Setter
+    private boolean local;
+
+    @Getter
+    private Double x;
+
+    @Getter
+    private Double z;
+
+    @Getter
+    @Setter
+    private String description;
+
+    @Getter
+    @Setter
+    private List<String> labels = new ArrayList<>();
+
+    @Getter
+    @Setter
+    private Map<String, String> translations = new HashMap<>();
+
+    @Getter
+    @Setter
+    private int sortIndex = Integer.MAX_VALUE;
+
+    @Getter
+    @Setter
+    private boolean educational;
+
+    public Warp(UUID id, WarpGroup warpGroup, String name, String countryCode, String countryCodeType,
+                String address, AddressType addressType, String material, String worldName,
+                GeographicalCoordinate coordinate, double y, float yaw, float pitch, boolean isHighlight) {
+        this.id = id;
+        this.warpGroup = warpGroup;
+        this.name = name;
+        this.countryCode = countryCode;
+        this.countryCodeType = countryCodeType;
+        this.address = address;
+        this.addressType = addressType;
+        this.material = material;
+        this.worldName = worldName;
+        this.coordinate = coordinate;
+        this.y = y;
+        this.yaw = yaw;
+        this.pitch = pitch;
+        this.isHighlight = isHighlight;
+    }
+
+    public boolean hasMinecraftCoordinates() {
+        return x != null && z != null;
+    }
+
+    public void setMinecraftCoordinates(double x, double z) {
+        if (!Double.isFinite(x) || !Double.isFinite(z)) {
+            throw new IllegalArgumentException("Warp coordinates must be finite");
+        }
+        this.x = x;
+        this.z = z;
+        this.coordinate = null;
+        this.local = true;
+        this.countryCode = null;
+        this.countryCodeType = null;
+    }
+
+    public void setCoordinate(GeographicalCoordinate coordinate) {
+        this.coordinate = coordinate;
+        this.x = null;
+        this.z = null;
+    }
+
+    public boolean hasExtraInformation() {
+        return (description != null && !description.isBlank()) || !labels.isEmpty()
+                || !translations.isEmpty() || sortIndex != Integer.MAX_VALUE || educational;
+    }
+
     /**
      * Create a warp with a random warp ID.
      */
@@ -96,19 +175,39 @@ public class Warp {
         Component itemName = player == null
                 ? Messages.render((Audience) null, Messages.component(MessageKeys.Warp.Menu.ITEM_NAME, Component.text(getName())))
                 : Messages.render(player, MessageKeys.Warp.Menu.ITEM_NAME, Component.text(getName()));
-        List<Component> lore = null;
+        List<Component> lore = new ArrayList<>();
 
-        if (address != null) {
-            lore = new ArrayList<>(player == null
-                    ? Messages.loreComponents(MessageKeys.Warp.Menu.ADDRESS_LABEL)
+        if (isHighlight) {
+            lore.addAll(player == null ? Messages.loreComponents(MessageKeys.Warp.Menu.HIGHLIGHT)
+                    : Messages.loreComponents(player, MessageKeys.Warp.Menu.HIGHLIGHT));
+        }
+        if (educational) {
+            lore.addAll(player == null ? Messages.loreComponents(MessageKeys.Warp.Menu.EDUCATIONAL)
+                    : Messages.loreComponents(player, MessageKeys.Warp.Menu.EDUCATIONAL));
+        }
+        if (address != null && !address.isBlank()) {
+            lore.addAll(player == null ? Messages.loreComponents(MessageKeys.Warp.Menu.ADDRESS_LABEL)
                     : Messages.loreComponents(player, MessageKeys.Warp.Menu.ADDRESS_LABEL));
             lore.addAll(ListUtil.grayComponents(Utils.splitStringByLineLength(address, 30, ", ")));
+        }
+        if (description != null && !description.isBlank()) {
+            lore.addAll(player == null ? Messages.loreComponents(MessageKeys.Warp.Menu.INFO_LABEL)
+                    : Messages.loreComponents(player, MessageKeys.Warp.Menu.INFO_LABEL));
+            lore.addAll(ListUtil.grayComponents(description.split("<br>")));
+        }
+        if (!labels.isEmpty()) {
+            lore.addAll(player == null
+                    ? Messages.loreComponents(MessageKeys.Warp.Menu.LABELS, Component.text(String.join(", ", labels)))
+                    : Messages.loreComponents(player, MessageKeys.Warp.Menu.LABELS, Component.text(String.join(", ", labels))));
         }
 
         return WarpMaterialItems.create(material, name, itemName, lore, LetterType.STONE);
     }
 
     public JSONObject toJSON() {
+        if (coordinate == null || local) {
+            throw new IllegalStateException("Local warps cannot be sent to the network API");
+        }
         JSONObject json = new JSONObject();
 
         json.put("id", id.toString());

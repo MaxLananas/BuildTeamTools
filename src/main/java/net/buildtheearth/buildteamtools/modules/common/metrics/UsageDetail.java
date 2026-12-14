@@ -15,11 +15,14 @@ public enum UsageDetail {
     NAVIGATOR_TUTORIALS(UsageFeature.NAVIGATOR, "tutorials"),
     NAVIGATOR_TOGGLE(UsageFeature.NAVIGATOR, "toggle"),
     NAVIGATOR_BUILDTEAM(UsageFeature.NAVIGATOR, "buildteam"),
+    NAVIGATOR_SEARCH(UsageFeature.NAVIGATOR, "search"),
 
     WARPS_MENU(UsageFeature.WARPS, "menu"),
     WARPS_TELEPORT(UsageFeature.WARPS, "teleport"),
     WARPS_CREATE(UsageFeature.WARPS, "create"),
     WARPS_MIGRATE(UsageFeature.WARPS, "migrate"),
+    WARPS_SEARCH(UsageFeature.WARPS, "search"),
+    WARPS_TOUR(UsageFeature.WARPS, "tour"),
 
     ADDRESS_GET(UsageFeature.ADDRESS, "get"),
     ADDRESS_TELEPORT(UsageFeature.ADDRESS, "teleport"),

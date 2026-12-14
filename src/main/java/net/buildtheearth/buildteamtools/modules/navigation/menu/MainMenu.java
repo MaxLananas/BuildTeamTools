@@ -5,6 +5,7 @@ import net.buildtheearth.buildteamtools.i18n.MessageKeys;
 import net.buildtheearth.buildteamtools.i18n.Messages;
 import net.buildtheearth.buildteamtools.modules.navigation.NavUtils;
 import net.buildtheearth.buildteamtools.modules.navigation.components.warps.WarpsComponent;
+import net.buildtheearth.buildteamtools.modules.navigation.components.warps.menu.WarpSearchMenu;
 import net.buildtheearth.buildteamtools.modules.network.NetworkModule;
 import net.buildtheearth.buildteamtools.modules.network.model.BuildTeam;
 import net.buildtheearth.buildteamtools.modules.network.model.Permissions;
@@ -98,11 +99,23 @@ public class MainMenu extends AbstractMenu {
     }
 
     @Override
-    protected void setMenuItemsAsync() { /* No async Items set */}
+    protected void setMenuItemsAsync() {
+        if (getMenuPlayer().hasPermission(Permissions.WARP_USE)) {
+            getMenu().getSlot(22).setItem(ItemComponents.of(
+                    Objects.requireNonNull(XMaterial.COMPASS.get()),
+                    Messages.render(getMenuPlayer(), MessageKeys.Warp.Search.TAB),
+                    Messages.loreComponents(getMenuPlayer(), MessageKeys.Warp.Search.TAB_LORE)));
+        }
+    }
 
     @Override
     protected void setItemClickEventsAsync() {
         Deque<Integer> slots = getSlots();
+        if (getMenuPlayer().hasPermission(Permissions.WARP_USE)) {
+            getMenu().getSlot(22).setClickHandler((player, click) -> {
+                if (player.hasPermission(Permissions.WARP_USE)) new WarpSearchMenu(player, "", this);
+            });
+        }
 
         // Set Build Item Click Event
         if (config().mainMenuItems().buildItem().enabled()) {

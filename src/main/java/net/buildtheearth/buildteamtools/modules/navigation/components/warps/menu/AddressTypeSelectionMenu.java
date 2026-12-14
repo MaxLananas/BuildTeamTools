@@ -93,26 +93,31 @@ public class AddressTypeSelectionMenu extends AbstractMenu {
         // Set click event for the address type items
         getMenu().getSlot(BUILDING_SLOT).setClickHandler((clickPlayer, clickInformation) -> {
             warp.setAddressType(Warp.AddressType.BUILDING);
+            warp.setAddress(null);
             clickPlayer.closeInventory();
             new WarpEditMenu(clickPlayer, warp, alreadyExists, true);
         });
         getMenu().getSlot(STREET_SLOT).setClickHandler((clickPlayer, clickInformation) -> {
             warp.setAddressType(Warp.AddressType.STREET);
+            warp.setAddress(null);
             clickPlayer.closeInventory();
             new WarpEditMenu(clickPlayer, warp, alreadyExists, true);
         });
         getMenu().getSlot(CITY_SLOT).setClickHandler((clickPlayer, clickInformation) -> {
             warp.setAddressType(Warp.AddressType.CITY);
+            warp.setAddress(null);
             clickPlayer.closeInventory();
             new WarpEditMenu(clickPlayer, warp, alreadyExists, true);
         });
         getMenu().getSlot(STATE_SLOT).setClickHandler((clickPlayer, clickInformation) -> {
             warp.setAddressType(Warp.AddressType.STATE);
+            warp.setAddress(null);
             clickPlayer.closeInventory();
             new WarpEditMenu(clickPlayer, warp, alreadyExists, true);
         });
         getMenu().getSlot(COUNTRY_SLOT).setClickHandler((clickPlayer, clickInformation) -> {
             warp.setAddressType(Warp.AddressType.COUNTRY);
+            warp.setAddress(null);
             clickPlayer.closeInventory();
             new WarpEditMenu(clickPlayer, warp, alreadyExists, true);
         });
