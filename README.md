@@ -102,8 +102,7 @@ outdated.*
 
 **For more help, please see the [wiki](https://resources.buildtheearth.net/s/btt).**
 
-Use `/btt help` for in-game command help. The [Navigation and warps guide](docs/navigation-system.md)
-explains local warps, grouped browsing, search filters and tours. See the
+Use `/btt help` for in-game command help. See the
 [Commands & Permissions](https://resources.buildtheearth.net/s/btt/doc/commands-permissions-wbqTdIlhWx)
 and [Configuration](https://resources.buildtheearth.net/s/btt/doc/configuration-tpEHSZ6Zt2)
 pages for the maintained command and configuration documentation.
